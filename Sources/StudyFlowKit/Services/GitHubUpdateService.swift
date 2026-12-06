@@ -40,7 +40,7 @@ enum GitHubUpdateService {
     )!
 
     /// 与 Xcode 工程版本保持一致，应用包缺失时也能报告正确版本。
-    static let bundledVersion = "1.6.4"
+    static let bundledVersion = "3.0.0"
 
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? bundledVersion
@@ -87,16 +87,9 @@ enum GitHubUpdateService {
         return value
     }
 
-    /// 按语义版本判断新版本是否更新。
+    /// 按语义版本判断新版本是否更新（3.0 起走 Rust Core，与 Android/macOS 同口径）。
     static func isNewer(_ lhs: String, than rhs: String) -> Bool {
-        let left = semanticComponents(lhs)
-        let right = semanticComponents(rhs)
-        for index in 0..<max(left.count, right.count) {
-            let leftValue = index < left.count ? left[index] : 0
-            let rightValue = index < right.count ? right[index] : 0
-            if leftValue != rightValue { return leftValue > rightValue }
-        }
-        return false
+        StudyFlowCore.isNewer(latest: lhs, current: rhs)
     }
 
     private static func fetchLatestRelease() async throws -> ReleaseInfo {
@@ -146,15 +139,11 @@ enum GitHubUpdateService {
     }
 
     private static func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
-        let left = semanticComponents(lhs)
-        let right = semanticComponents(rhs)
-        for index in 0..<max(left.count, right.count) {
-            let leftValue = index < left.count ? left[index] : 0
-            let rightValue = index < right.count ? right[index] : 0
-            if leftValue < rightValue { return .orderedAscending }
-            if leftValue > rightValue { return .orderedDescending }
+        switch StudyFlowCore.versionCompare(latest: lhs, current: rhs) {
+        case ..<0: return .orderedAscending
+        case 1...: return .orderedDescending
+        default: return .orderedSame
         }
-        return .orderedSame
     }
 
     private static func friendlyMessage(for error: Error) -> String {
