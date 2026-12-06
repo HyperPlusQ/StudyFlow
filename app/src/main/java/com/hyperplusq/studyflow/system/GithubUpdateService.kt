@@ -53,34 +53,14 @@ object GithubUpdateService {
      * 判断 [latest] 是否比当前安装的 [current] 版本新。
      * 支持 "v1.6.2"、预发布后缀（如 "1.6.3-beta.1"）等常见写法：先逐段比较数值，
      * 数值相同时没有预发布后缀的一方视为更新（1.6.2 > 1.6.2-beta.3）。
+     *
+     * 3.0 起走 Rust Core（[com.hyperplusq.studyflow.corebridge.StudyFlowCore]），
+     * 无 `.so` 时自动降级为内置实现，语义不变。
      */
-    fun isNewer(latest: String, current: String): Boolean = compareVersion(latest, current) > 0
+    fun isNewer(latest: String, current: String): Boolean =
+        com.hyperplusq.studyflow.corebridge.StudyFlowCore.isNewer(latest, current)
 
     /** 返回 [latest] 相对 [current] 的比较结果：>0 更新，0 相同，<0 更旧。 */
-    fun compareVersion(latest: String, current: String): Int {
-        val a = parseVersion(latest)
-        val b = parseVersion(current)
-        for (i in 0 until maxOf(a.numbers.size, b.numbers.size)) {
-            val x = a.numbers.getOrElse(i) { 0 }
-            val y = b.numbers.getOrElse(i) { 0 }
-            if (x != y) return x.compareTo(y)
-        }
-        return when {
-            a.prerelease == b.prerelease -> 0
-            a.prerelease -> -1
-            else -> 1
-        }
-    }
-
-    private data class ParsedVersion(val numbers: List<Int>, val prerelease: Boolean)
-
-    private fun parseVersion(value: String): ParsedVersion {
-        val trimmed = value.trim().removePrefix("v").removePrefix("V")
-        val core = trimmed.substringBefore('+')
-        val prerelease = core.contains('-')
-        val numbers = core.substringBefore('-')
-            .split('.')
-            .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-        return ParsedVersion(numbers, prerelease)
-    }
+    fun compareVersion(latest: String, current: String): Int =
+        com.hyperplusq.studyflow.corebridge.StudyFlowCore.versionCompare(latest, current)
 }

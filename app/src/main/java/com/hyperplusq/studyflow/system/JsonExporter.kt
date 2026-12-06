@@ -154,9 +154,10 @@ object JsonExporter {
         }
     }
 
-    /** 用命名空间 UUID 保证同一行数据在多次导出中保持相同标识。 */
+    /**
+     * 用命名空间 UUID 保证同一行数据在多次导出中保持相同标识。
+     * 3.0 起走 Rust Core（与 Java nameUUIDFromBytes 逐字节一致）。
+     */
     internal fun stableId(kind: String, rawId: Long): String =
-        java.util.UUID.nameUUIDFromBytes("StudyFlow:$kind:$rawId".toByteArray(StandardCharsets.UTF_8))
-            .toString()
-            .uppercase()
+        com.hyperplusq.studyflow.corebridge.StudyFlowCore.stableId(kind, rawId)
 }

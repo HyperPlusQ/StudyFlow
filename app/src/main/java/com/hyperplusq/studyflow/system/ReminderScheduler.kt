@@ -54,11 +54,14 @@ object ReminderScheduler {
             return
         }
 
-        val baseline = subject.lastAssignmentRegisteredAt
-            ?: latestAssignmentCreatedAt
-            ?: subject.createdAt
-        // 已经逾期的提醒在应用启动后短暂延迟触发，避免启动瞬间连续弹出通知。
-        val target = maxOf(baseline + interval * 86_400_000L, System.currentTimeMillis() + 1_500L)
+        // 3.0 起走 Rust Core（基线口径与 Apple 端一致）。
+        val target = com.hyperplusq.studyflow.corebridge.StudyFlowCore.subjectReminderTarget(
+            lastRegistered = subject.lastAssignmentRegisteredAt,
+            latestCreated = latestAssignmentCreatedAt,
+            subjectCreated = subject.createdAt,
+            intervalDays = interval.toLong(),
+            now = System.currentTimeMillis(),
+        )
         manager.setWindow(
             AlarmManager.RTC_WAKEUP,
             target,
@@ -72,8 +75,12 @@ object ReminderScheduler {
         manager.cancel(subjectPendingIntent(context, subjectId))
     }
 
-    /** 把 64 位自增 id 折叠成稳定的 32 位值，避免直接 Long→Int 截断丢失高位后碰撞。 */
-    internal fun stableReminderId(id: Long): Int = (id xor (id ushr 32)).toInt()
+    /**
+     * 把 64 位自增 id 折叠成稳定的 32 位值，避免直接 Long→Int 截断丢失高位后碰撞。
+     * 3.0 起走 Rust Core。
+     */
+    internal fun stableReminderId(id: Long): Int =
+        com.hyperplusq.studyflow.corebridge.StudyFlowCore.stableReminderId(id)
 
     private fun pendingIntent(context: Context, assignmentId: Long): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
