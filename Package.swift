@@ -5,8 +5,13 @@ let package = Package(
     name: "StudyFlow",
     platforms: [.macOS(.v14)],
     targets: [
+        .binaryTarget(
+            name: "StudyFlowCoreC",
+            path: "Libs/StudyFlowCore.xcframework"
+        ),
         .executableTarget(
             name: "StudyFlow",
+            dependencies: ["StudyFlowCoreC"],
             path: "Sources/StudyFlow",
             resources: []
         ),
