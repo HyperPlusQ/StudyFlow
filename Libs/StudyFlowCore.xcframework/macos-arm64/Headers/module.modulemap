@@ -1,4 +1,0 @@
-module StudyFlowCoreC {
-    header "studyflow_core.h"
-    export *
-}
