@@ -20,6 +20,15 @@ while IFS= read -r -d '' source_file; do
     APP_SOURCES+=("$source_file")
 done < <(find "$ROOT/Sources/StudyFlow" -name '*.swift' -print0)
 
+# 3.0 Rust Core：静态库随源码树发布（Libs/StudyFlowCore.xcframework），
+# 此处取与构建 ARCH 对应的 macOS 切片参与链接。
+CORE_LIB="$ROOT/Libs/StudyFlowCore.xcframework/macos-$ARCH/libstudyflow_core-macos.a"
+CORE_HEADERS="$ROOT/Libs/StudyFlowCore.xcframework/macos-$ARCH/Headers"
+if [[ ! -f "$CORE_LIB" ]]; then
+    echo "Missing Rust Core static lib: $CORE_LIB" >&2
+    echo "Rebuild it from StudyFlow-Core (see StudyFlow-Core/README.md §4)." >&2
+    exit 1
+fi
 
 xcrun swiftc \
     -parse-as-library \
@@ -30,7 +39,9 @@ xcrun swiftc \
     -sdk "$SDK" \
     -plugin-path "$PLUGIN_PATH" \
     -module-cache-path "$MODULE_CACHE" \
+    -I "$CORE_HEADERS" \
     "${APP_SOURCES[@]}" \
+    "$CORE_LIB" \
     -o "$APP/Contents/MacOS/StudyFlow"
 
 
